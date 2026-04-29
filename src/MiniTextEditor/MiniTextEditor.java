@@ -466,8 +466,6 @@ public class MiniTextEditor extends JFrame {
             return;
         }
 
-      
-
         try {
             StringBuilder contentBuilder = new StringBuilder();
             if (name.toLowerCase().endsWith(".bin")) {
@@ -517,30 +515,38 @@ public class MiniTextEditor extends JFrame {
             return;
         }
 
+        // Determine extension based on radio button
         String ext = rbTxt.isSelected() ? ".txt" : ".bin";
         if (!name.toLowerCase().endsWith(ext)) {
             name += ext;
         }
 
-        // Ensure we are getting the ACTUAL text, not the placeholder
-        String content = editor.getText();
-        if (content.equals(PH_EDIT)) {
-            content = "";
+        File file = new File(name);
+
+        // --- NEW LOGIC: PREVENT OVERWRITING ---
+        if (file.exists()) {
+            JOptionPane.showMessageDialog(this,
+                    "A file with the name '" + name + "' already exists.\nPlease choose another name to avoid overwriting your data.",
+                    "File Already Exists",
+                    JOptionPane.WARNING_MESSAGE);
+            return; // Stop the saving process here
         }
+        // --------------------------------------
+
+        String content = editor.getText().equals(PH_EDIT) ? "" : editor.getText();
 
         try {
-            // This will overwrite the file with the NEW content (which includes the OLD content)
             if (rbTxt.isSelected()) {
-                try (BufferedWriter writer = new BufferedWriter(new FileWriter(name))) {
+                try (BufferedWriter writer = new BufferedWriter(new FileWriter(file))) {
                     writer.write(content);
                 }
             } else {
-                try (DataOutputStream dos = new DataOutputStream(new FileOutputStream(name))) {
+                try (DataOutputStream dos = new DataOutputStream(new FileOutputStream(file))) {
                     dos.writeUTF(content);
                 }
             }
 
-            JOptionPane.showMessageDialog(this, "Changes saved successfully to '" + name + "'",
+            JOptionPane.showMessageDialog(this, "File '" + name + "' saved successfully!",
                     "Save Successful", JOptionPane.INFORMATION_MESSAGE);
 
             setStatus("Saved: " + name);
